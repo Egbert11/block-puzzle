@@ -1,0 +1,124 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+import { PUZZLES, getBlockSpeechLabel } from './game/puzzles';
+import { audioEngine } from './lib/audio';
+
+vi.mock('canvas-confetti', () => ({
+  default: vi.fn(),
+}));
+
+describe('Block Puzzle App', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('renders home link, mode tabs, audio toggles, and all 8 puzzle themes', () => {
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: '积木拼图 · 宝宝形状乐园' })).toBeInTheDocument();
+
+    const homeLink = screen.getByRole('link', { name: '乐园首页' });
+    expect(homeLink).toHaveAttribute('href', 'https://game.kvlab.cn/');
+
+    expect(screen.getByRole('tab', { name: '拼图闯关' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '自由搭积木' })).toHaveAttribute('aria-selected', 'false');
+
+    for (const puzzle of PUZZLES) {
+      expect(screen.getByRole('button', { name: new RegExp(puzzle.title) })).toBeInTheDocument();
+    }
+  });
+
+  it('supports tap-to-select, tap-to-place, hint, and completing a puzzle', () => {
+    render(<App />);
+
+    const rocket = PUZZLES[0];
+    expect(screen.getByText('已拼 0/5')).toBeInTheDocument();
+
+    // Tap Hint button, then place one piece and test Reset
+    fireEvent.click(screen.getByRole('button', { name: '提示' }));
+    expect(screen.getByRole('status')).toHaveTextContent('小提示');
+
+    const firstSlot = rocket.slots[0];
+    const firstLabel = getBlockSpeechLabel(firstSlot.color, firstSlot.shape);
+    fireEvent.click(
+      screen.getByRole('button', { name: `${firstLabel} ${firstSlot.partName} 积木` }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: `放置 ${firstSlot.partName} ${firstLabel}` }));
+    expect(screen.getByText('已拼 1/5')).toBeInTheDocument();
+
+    // Reset back to 0/5
+    fireEvent.click(screen.getByRole('button', { name: '重玩' }));
+    expect(screen.getByText('已拼 0/5')).toBeInTheDocument();
+
+    // Place all 5 pieces of the Rocket puzzle
+    for (const slot of rocket.slots) {
+      const label = getBlockSpeechLabel(slot.color, slot.shape);
+      fireEvent.click(screen.getByRole('button', { name: `${label} ${slot.partName} 积木` }));
+      const slotBtn = screen.getByRole('button', { name: `放置 ${slot.partName} ${label}` });
+      fireEvent.click(slotBtn);
+    }
+
+    expect(screen.getByText('已拼 5/5')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '太棒啦！拼好啦！' })).toBeInTheDocument();
+    expect(screen.getByText('星星总数：1 颗')).toBeInTheDocument();
+
+    // Advance to next puzzle (Train)
+    fireEvent.click(screen.getByRole('button', { name: '下一关' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(/第 2 关：小火车/)).toBeInTheDocument();
+  });
+
+  it('switches to Free Build mode and spawns, rotates, deletes, and clears blocks', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: '自由搭积木' }));
+    expect(screen.getByRole('img', { name: '自由搭积木草地天空画板' })).toBeInTheDocument();
+
+    // Select blue color and spawn a circle
+    fireEvent.click(screen.getByRole('button', { name: '选择蓝色' }));
+    fireEvent.click(screen.getByRole('button', { name: '添加蓝色圆形' }));
+
+    expect(screen.getByRole('button', { name: '蓝色圆形 积木' })).toBeInTheDocument();
+
+    const rotateBtn = screen.getByRole('button', { name: '转一转' });
+    const deleteBtn = screen.getByRole('button', { name: '拿走这块' });
+    const clearBtn = screen.getByRole('button', { name: '清空画板' });
+
+    expect(rotateBtn).toBeEnabled();
+    expect(deleteBtn).toBeEnabled();
+    expect(clearBtn).toBeEnabled();
+
+    fireEvent.click(rotateBtn);
+    fireEvent.click(deleteBtn);
+    expect(screen.queryByRole('button', { name: '蓝色圆形 积木' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '添加蓝色正方形' }));
+    expect(screen.getByRole('button', { name: '蓝色正方形 积木' })).toBeInTheDocument();
+    fireEvent.click(clearBtn);
+    expect(screen.queryByRole('button', { name: '蓝色正方形 积木' })).not.toBeInTheDocument();
+  });
+
+  it('toggles sound and voice controls safely', () => {
+    const tapSpy = vi.spyOn(audioEngine, 'playTap').mockImplementation(() => {});
+    const stopSpeechSpy = vi.spyOn(audioEngine, 'stopSpeech').mockImplementation(() => {});
+
+    render(<App />);
+
+    const soundBtn = screen.getByRole('button', { name: /声音开/ });
+    expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(soundBtn);
+    expect(screen.getByRole('button', { name: /已静音/ })).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: /已静音/ }));
+    expect(tapSpy).toHaveBeenCalledWith(true);
+
+    const voiceBtn = screen.getByRole('button', { name: /语音读词/ });
+    expect(voiceBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(voiceBtn);
+    expect(stopSpeechSpy).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /读词关/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+});
