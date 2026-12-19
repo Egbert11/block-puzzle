@@ -16,7 +16,7 @@
 - `src/game/puzzles.ts`: 形状、颜色目录与 8 个主题积木拼图关卡定义（400x320 SVG 坐标系）
 - `src/game/engine.ts`: 纯函数拼图引擎（槽位匹配、磁吸判定、提示、重玩、星星持久化）与自由搭积木状态操作
 - `src/game/engine.test.ts`: 纯引擎单元测试
-- `src/lib/audio.ts`、`src/lib/backgroundMusic.ts`: Web Audio API 合成音效和循环配乐，封装中文读词
+- `src/lib/audio.ts`、`src/lib/backgroundMusic.ts`: Web Audio API 合成音效和循环配乐，封装中文语音提示
 - `src/components/`: `WoodenBlockSvg.tsx`（积木与凹槽 SVG 渲染）、`PuzzleBoard.tsx`、`FreeBuildCanvas.tsx`、`VictoryModal.tsx`
 - `src/App.tsx` & `src/App.test.tsx`: 主界面、模式切换（拼图闯关 / 自由搭积木）与交互集成测试
 

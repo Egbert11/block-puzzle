@@ -31,21 +31,26 @@ describe('Block Puzzle App', () => {
   });
 
   it('supports tap-to-select, tap-to-place, hint, and completing a puzzle', () => {
+    const speak = vi.spyOn(audioEngine, 'speakChinese').mockImplementation(() => {});
     render(<App />);
 
     const rocket = PUZZLES[0];
+    const firstSlot = rocket.slots[0];
+    const firstLabel = getBlockSpeechLabel(firstSlot.color, firstSlot.shape);
+    const firstSlotName = `放置 ${firstSlot.partName} ${firstLabel}`;
     expect(screen.getByText('已拼 0/5')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: firstSlotName }));
+    expect(speak).not.toHaveBeenCalled();
 
     // Tap Hint button, then place one piece and test Reset
     fireEvent.click(screen.getByRole('button', { name: '提示' }));
     expect(screen.getByRole('status')).toHaveTextContent('小提示');
 
-    const firstSlot = rocket.slots[0];
-    const firstLabel = getBlockSpeechLabel(firstSlot.color, firstSlot.shape);
     fireEvent.click(
       screen.getByRole('button', { name: `${firstLabel} ${firstSlot.partName} 积木` }),
     );
-    fireEvent.click(screen.getByRole('button', { name: `放置 ${firstSlot.partName} ${firstLabel}` }));
+    fireEvent.click(screen.getByRole('button', { name: firstSlotName }));
     expect(screen.getByText('已拼 1/5')).toBeInTheDocument();
 
     // Reset back to 0/5
@@ -69,9 +74,16 @@ describe('Block Puzzle App', () => {
     fireEvent.click(screen.getByRole('button', { name: '下一关' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText(/第 2 关：小火车/)).toBeInTheDocument();
+    expect(speak.mock.calls).toEqual([
+      ['试试把这块积木放进闪光的框框里。', true],
+      ['一起来拼小火箭', true],
+      [rocket.victorySpeech, true],
+      ['一起来拼小火车', true],
+    ]);
   });
 
   it('switches to Free Build mode and spawns, rotates, deletes, and clears blocks', () => {
+    const speak = vi.spyOn(audioEngine, 'speakChinese').mockImplementation(() => {});
     render(<App />);
 
     fireEvent.click(screen.getByRole('tab', { name: '自由搭积木' }));
@@ -99,6 +111,7 @@ describe('Block Puzzle App', () => {
     expect(screen.getByRole('button', { name: '蓝色正方形 积木' })).toBeInTheDocument();
     fireEvent.click(clearBtn);
     expect(screen.queryByRole('button', { name: '蓝色正方形 积木' })).not.toBeInTheDocument();
+    expect(speak).not.toHaveBeenCalled();
   });
 
   it('toggles sound and voice controls safely', () => {
@@ -115,11 +128,11 @@ describe('Block Puzzle App', () => {
     fireEvent.click(screen.getByRole('button', { name: '音效关' }));
     expect(tapSpy).toHaveBeenCalledWith(true);
 
-    const voiceBtn = screen.getByRole('button', { name: /语音读词/ });
+    const voiceBtn = screen.getByRole('button', { name: '语音开' });
     expect(voiceBtn).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(voiceBtn);
     expect(stopSpeechSpy).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /读词关/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '语音关' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('plays music on demand and pauses it while the page is hidden', () => {

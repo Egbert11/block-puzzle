@@ -187,7 +187,6 @@ export function App() {
     if (!isWin) {
       const count = getPlacedCount(nextState);
       audioEngine.playSnap(soundEnabled, count);
-      audioEngine.speakChinese(blockLabel, voiceEnabled);
       setBannerTip(`太棒啦！放好了一块${blockLabel}！`);
     } else {
       setBannerTip(`耶！${nextState.puzzle.title}拼好啦！`);
@@ -205,7 +204,6 @@ export function App() {
     const blockLabel = getBlockSpeechLabel(piece.color, piece.shape);
     if (next.selectedPieceId === piece.id) {
       audioEngine.playTap(soundEnabled);
-      audioEngine.speakChinese(blockLabel, voiceEnabled);
       setBannerTip(`选好了${blockLabel}，请点画板上闪闪发光的位置！`);
     } else {
       audioEngine.playTap(soundEnabled);
@@ -220,7 +218,6 @@ export function App() {
       if (slot) {
         const neededLabel = getBlockSpeechLabel(slot.color, slot.shape);
         audioEngine.playTap(soundEnabled);
-        audioEngine.speakChinese(`这里需要${neededLabel}`, voiceEnabled);
         setBannerTip(`这里需要一块「${neededLabel}」，先点下面的积木哦！`);
       }
       return;
@@ -349,7 +346,7 @@ export function App() {
       const piece = next.pieces.find((p) => p.id === next.hintedPieceId);
       if (piece) {
         const label = getBlockSpeechLabel(piece.color, piece.shape);
-        audioEngine.speakChinese(`试试把${label}放到闪光的位置`, voiceEnabled);
+        audioEngine.speakChinese('试试把这块积木放进闪光的框框里。', voiceEnabled);
         setBannerTip(`小提示：把发光的「${label}」放进 ✨ 框框里！`);
       }
     }
@@ -371,7 +368,6 @@ export function App() {
     setSelectedFreeBlockId(block.id);
     setFreeSpawnCount((c) => c + 1);
     audioEngine.playTap(soundEnabled);
-    audioEngine.speakChinese(getBlockSpeechLabel(activeFreeColor, shape), voiceEnabled);
   };
 
   const handleMoveFreeBlock = (blockId: string, x: number, y: number) => {
@@ -498,7 +494,7 @@ export function App() {
               const next = !voiceEnabled;
               setVoiceEnabled(next);
               if (!next) audioEngine.stopSpeech();
-              else audioEngine.speakChinese('语音读词开启', true);
+              else audioEngine.speakChinese('语音提示已开启', true);
             }}
             aria-pressed={voiceEnabled}
             className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-b-4 px-2 py-1.5 text-sm font-black shadow-xs transition-all active:translate-y-0.5 active:border-b-2 sm:px-3.5 ${
@@ -508,7 +504,7 @@ export function App() {
             }`}
           >
             <MessageSquareText className="h-4 w-4" aria-hidden="true" />
-            <span>{voiceEnabled ? '语音读词' : '读词关'}</span>
+            <span>{voiceEnabled ? '语音开' : '语音关'}</span>
           </button>
 
           <button
