@@ -107,12 +107,12 @@ describe('Block Puzzle App', () => {
 
     render(<App />);
 
-    const soundBtn = screen.getByRole('button', { name: /声音开/ });
+    const soundBtn = screen.getByRole('button', { name: '音效开' });
     expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(soundBtn);
-    expect(screen.getByRole('button', { name: /已静音/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '音效关' })).toHaveAttribute('aria-pressed', 'false');
 
-    fireEvent.click(screen.getByRole('button', { name: /已静音/ }));
+    fireEvent.click(screen.getByRole('button', { name: '音效关' }));
     expect(tapSpy).toHaveBeenCalledWith(true);
 
     const voiceBtn = screen.getByRole('button', { name: /语音读词/ });
@@ -120,5 +120,40 @@ describe('Block Puzzle App', () => {
     fireEvent.click(voiceBtn);
     expect(stopSpeechSpy).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /读词关/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('plays music on demand and pauses it while the page is hidden', () => {
+    const startMusic = vi.spyOn(audioEngine, 'startMusic').mockReturnValue(true);
+    const stopMusic = vi.spyOn(audioEngine, 'stopMusic').mockImplementation(() => {});
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    render(<App />);
+
+    const musicButton = screen.getByRole('button', { name: '背景音乐' });
+    expect(musicButton).toHaveAttribute('aria-pressed', 'false');
+    expect(startMusic).not.toHaveBeenCalled();
+
+    fireEvent.click(musicButton);
+    expect(musicButton).toHaveAttribute('aria-pressed', 'true');
+    expect(startMusic).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: '音效开' }));
+    fireEvent.click(screen.getByRole('tab', { name: '自由搭积木' }));
+    expect(musicButton).toHaveAttribute('aria-pressed', 'true');
+    expect(startMusic).toHaveBeenCalledTimes(1);
+    expect(stopMusic).not.toHaveBeenCalled();
+
+    hidden.mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    expect(stopMusic).toHaveBeenCalledTimes(1);
+
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event('visibilitychange'));
+    expect(startMusic).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(musicButton);
+    expect(musicButton).toHaveAttribute('aria-pressed', 'false');
+    expect(stopMusic).toHaveBeenCalledTimes(2);
+    fireEvent(document, new Event('visibilitychange'));
+    expect(startMusic).toHaveBeenCalledTimes(2);
   });
 });

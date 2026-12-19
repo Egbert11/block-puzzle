@@ -1,5 +1,9 @@
+import { createBackgroundMusic } from './backgroundMusic';
+
 class BlockAudioEngine {
   private ctx: AudioContext | null = null;
+  private musicBuffer: AudioBuffer | null = null;
+  private musicSource: AudioBufferSourceNode | null = null;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -10,12 +14,34 @@ class BlockAudioEngine {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') {
       void this.ctx.resume().catch(() => {
         // Ignore resume errors outside a direct user gesture
       });
     }
     return this.ctx;
+  }
+
+  startMusic(): boolean {
+    if (this.musicSource) return true;
+    const ctx = this.ensureContext();
+    if (!ctx) return false;
+
+    this.musicBuffer ??= createBackgroundMusic(ctx);
+    const source = ctx.createBufferSource();
+    source.buffer = this.musicBuffer;
+    source.loop = true;
+    source.connect(ctx.destination);
+    source.start();
+    this.musicSource = source;
+    return true;
+  }
+
+  stopMusic(): void {
+    if (!this.musicSource) return;
+    this.musicSource.stop();
+    this.musicSource.disconnect();
+    this.musicSource = null;
   }
 
   unlock(): void {

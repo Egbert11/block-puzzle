@@ -5,6 +5,7 @@ import {
   Home,
   Lightbulb,
   MessageSquareText,
+  Music2,
   Puzzle,
   RotateCcw,
   Star,
@@ -65,6 +66,7 @@ export function App() {
   const [game, setGame] = useState<PuzzleGameState>(() => createPuzzleState(0));
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(false);
   const [totalStars, setTotalStars] = useState<number>(() => loadTotalStars());
   const [completedIds, setCompletedIds] = useState<string[]>(() => loadCompletedPuzzleIds());
   const [bannerTip, setBannerTip] = useState<string>('拖一拖积木，或者点一下积木再点虚线框！');
@@ -96,6 +98,21 @@ export function App() {
       audioEngine.stopSpeech();
     };
   }, []);
+
+  useEffect(() => {
+    if (!musicEnabled) return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) audioEngine.stopMusic();
+      else audioEngine.startMusic();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      audioEngine.stopMusic();
+    };
+  }, [musicEnabled]);
 
   useEffect(() => {
     if (game.status === 'won' && !awardedWinRef.current) {
@@ -439,10 +456,10 @@ export function App() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <div
             aria-label={`已收集 ${totalStars} 颗星星`}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-amber-300 bg-amber-100/95 px-3.5 py-1.5 text-sm font-black text-amber-800 shadow-xs"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-amber-300 bg-amber-100/95 px-2 py-1.5 text-sm font-black text-amber-800 shadow-xs sm:px-3.5"
           >
             <Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />
             <span>{totalStars}</span>
@@ -456,7 +473,7 @@ export function App() {
               if (next) audioEngine.playTap(true);
             }}
             aria-pressed={soundEnabled}
-            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-b-4 px-3.5 py-1.5 text-sm font-black shadow-xs transition-all active:translate-y-0.5 active:border-b-2 ${
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-b-4 px-2 py-1.5 text-sm font-black shadow-xs transition-all active:translate-y-0.5 active:border-b-2 sm:px-3.5 ${
               soundEnabled
                 ? 'border-amber-300 border-b-amber-400 bg-amber-50 text-amber-800'
                 : 'border-slate-300 border-b-slate-400 bg-white/85 text-slate-500'
@@ -465,12 +482,12 @@ export function App() {
             {soundEnabled ? (
               <>
                 <Volume2 className="h-4 w-4 text-amber-500" aria-hidden="true" />
-                <span>声音开</span>
+                <span>音效开</span>
               </>
             ) : (
               <>
                 <VolumeX className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                <span>已静音</span>
+                <span>音效关</span>
               </>
             )}
           </button>
@@ -484,7 +501,7 @@ export function App() {
               else audioEngine.speakChinese('语音读词开启', true);
             }}
             aria-pressed={voiceEnabled}
-            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-b-4 px-3.5 py-1.5 text-sm font-black shadow-xs transition-all active:translate-y-0.5 active:border-b-2 ${
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-b-4 px-2 py-1.5 text-sm font-black shadow-xs transition-all active:translate-y-0.5 active:border-b-2 sm:px-3.5 ${
               voiceEnabled
                 ? 'border-sky-300 border-b-sky-400 bg-sky-50 text-sky-800'
                 : 'border-slate-300 border-b-slate-400 bg-white/85 text-slate-500'
@@ -492,6 +509,21 @@ export function App() {
           >
             <MessageSquareText className="h-4 w-4" aria-hidden="true" />
             <span>{voiceEnabled ? '语音读词' : '读词关'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMusicEnabled(musicEnabled ? false : audioEngine.startMusic())}
+            aria-label="背景音乐"
+            aria-pressed={musicEnabled}
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-b-4 px-2 py-1.5 text-sm font-black shadow-xs transition-all active:translate-y-0.5 active:border-b-2 sm:px-3.5 ${
+              musicEnabled
+                ? 'border-emerald-300 border-b-emerald-400 bg-emerald-50 text-emerald-800'
+                : 'border-slate-300 border-b-slate-400 bg-white/85 text-slate-500'
+            }`}
+          >
+            <Music2 className="h-4 w-4" aria-hidden="true" />
+            <span>{musicEnabled ? '音乐开' : '音乐关'}</span>
           </button>
         </div>
       </header>
