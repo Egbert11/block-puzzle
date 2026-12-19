@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { resolvePlaygroundUrl } from './lib/portal';
 import { FreeBuildCanvas } from './components/FreeBuildCanvas';
 import { PuzzleBoard } from './components/PuzzleBoard';
 import { VictoryModal } from './components/VictoryModal';
@@ -388,7 +389,7 @@ export function App() {
       <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="https://game.kvlab.cn/"
+            href={resolvePlaygroundUrl()}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-b-4 border-sky-300 bg-white/90 px-3.5 py-1.5 text-sm font-black text-sky-700 shadow-xs transition-all hover:bg-sky-50 active:translate-y-0.5 active:border-b-2"
           >
             <Home className="h-4 w-4" aria-hidden="true" />
